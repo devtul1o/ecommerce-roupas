@@ -1,10 +1,16 @@
 package br.com.lojaroupas.service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 
 import br.com.lojaroupas.exception.RegraNegocioException;
 import br.com.lojaroupas.model.Categoria;
@@ -42,6 +48,70 @@ public class CatalogoService {
 
     public List<Produto> listarPorCategoria(Long codCategoria) {
         return produtoRepository.findByCategoriasCodCategoria(codCategoria);
+    }
+
+    public List<Produto> filtrarProdutos(String busca,
+                                         Long codCategoria,
+                                         String tamanho,
+                                         String cor,
+                                         String marca,
+                                         BigDecimal precoMin,
+                                         BigDecimal precoMax,
+                                         String ordenar) {
+        Specification<Produto> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (busca != null && !busca.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("nome")), "%" + busca.trim().toLowerCase() + "%"));
+            }
+            if (codCategoria != null) {
+                Join<Object, Object> catJoin = root.join("categorias");
+                predicates.add(cb.equal(catJoin.get("codCategoria"), codCategoria));
+                query.distinct(true);
+            }
+            if ((tamanho != null && !tamanho.isBlank()) || (cor != null && !cor.isBlank())) {
+                Join<Object, Object> varJoin = root.join("variacoes");
+                if (tamanho != null && !tamanho.isBlank()) {
+                    predicates.add(cb.equal(cb.lower(varJoin.get("tamanho")), tamanho.trim().toLowerCase()));
+                }
+                if (cor != null && !cor.isBlank()) {
+                    predicates.add(cb.equal(cb.lower(varJoin.get("cor")), cor.trim().toLowerCase()));
+                }
+                query.distinct(true);
+            }
+            if (marca != null && !marca.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("marca")), marca.trim().toLowerCase()));
+            }
+            if (precoMin != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("preco"), precoMin));
+            }
+            if (precoMax != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("preco"), precoMax));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = switch (ordenar != null ? ordenar : "") {
+            case "preco_asc" -> Sort.by(Sort.Direction.ASC, "preco");
+            case "preco_desc" -> Sort.by(Sort.Direction.DESC, "preco");
+            case "nome_asc" -> Sort.by(Sort.Direction.ASC, "nome");
+            default -> Sort.by(Sort.Direction.ASC, "codProduto");
+        };
+
+        return produtoRepository.findAll(spec, sort);
+    }
+
+    public List<String> listarTamanhosDisponiveis() {
+        return variacaoRepository.listarTamanhosDistintos();
+    }
+
+    public List<String> listarCoresDisponiveis() {
+        return variacaoRepository.listarCoresDistintas();
+    }
+
+    public List<String> listarMarcasDisponiveis() {
+        return produtoRepository.listarMarcasDistintas();
     }
 
     public Produto buscarProdutoPorId(Long codProduto) {

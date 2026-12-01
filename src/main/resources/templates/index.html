@@ -11,27 +11,93 @@
 
 <div class="container pb-5">
     <div class="card border-0 shadow-sm p-3 p-md-4 mb-4">
-        <form th:action="@{/catalogo}" method="get" class="row g-2 mb-3">
-            <div class="col-md-10">
-                <input type="text" name="busca" class="form-control" placeholder="Buscar produto pelo nome...">
+        <form th:action="@{/catalogo}" method="get">
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <input type="text" name="busca" class="form-control" th:value="${busca}"
+                           placeholder="Buscar produto pelo nome...">
+                </div>
+                <div class="col-md-3">
+                    <select name="ordenar" class="form-select">
+                        <option value="">Ordenar: Padrão</option>
+                        <option value="preco_asc" th:selected="${ordenar == 'preco_asc'}">Menor preço</option>
+                        <option value="preco_desc" th:selected="${ordenar == 'preco_desc'}">Maior preço</option>
+                        <option value="nome_asc" th:selected="${ordenar == 'nome_asc'}">Nome (A-Z)</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-dark flex-grow-1">Filtrar</button>
+                    <a th:href="@{/}" class="btn btn-outline-secondary">Limpar</a>
+                </div>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-dark w-100">Buscar</button>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Categoria</label>
+                    <select name="categoria" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option th:each="cat : ${categorias}"
+                                th:value="${cat.codCategoria}"
+                                th:text="${cat.nome}"
+                                th:selected="${categoriaSelecionada == cat.codCategoria}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Tamanho</label>
+                    <select name="tamanho" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option th:each="t : ${tamanhos}"
+                                th:value="${t}"
+                                th:text="${t}"
+                                th:selected="${tamanhoSelecionado == t}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Cor</label>
+                    <select name="cor" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option th:each="c : ${cores}"
+                                th:value="${c}"
+                                th:text="${c}"
+                                th:selected="${corSelecionada == c}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Marca</label>
+                    <select name="marca" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option th:each="m : ${marcas}"
+                                th:value="${m}"
+                                th:text="${m}"
+                                th:selected="${marcaSelecionada == m}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Preço Mín. (R$)</label>
+                    <input type="number" step="0.01" min="0" name="precoMin" th:value="${precoMin}"
+                           class="form-control form-control-sm" placeholder="0,00">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Preço Máx. (R$)</label>
+                    <input type="number" step="0.01" min="0" name="precoMax" th:value="${precoMax}"
+                           class="form-control form-control-sm" placeholder="500,00">
+                </div>
             </div>
         </form>
 
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <span class="text-muted small me-1">Categorias:</span>
-            <a th:href="@{/}" class="btn btn-sm btn-outline-dark rounded-pill">Todas</a>
+        <div class="d-flex flex-wrap gap-2 align-items-center pt-2 border-top">
+            <span class="text-muted small me-1">Atalhos:</span>
+            <a th:href="@{/}"
+               th:class="${categoriaSelecionada == null ? 'btn btn-sm btn-dark rounded-pill' : 'btn btn-sm btn-outline-dark rounded-pill'}">Todas</a>
             <a th:each="cat : ${categorias}"
                th:href="@{/catalogo(categoria=${cat.codCategoria})}"
                th:text="${cat.nome}"
-               class="btn btn-sm btn-outline-secondary rounded-pill"></a>
+               th:class="${categoriaSelecionada == cat.codCategoria ? 'btn btn-sm btn-dark rounded-pill' : 'btn btn-sm btn-outline-secondary rounded-pill'}"></a>
         </div>
     </div>
 
     <div th:if="${#lists.isEmpty(produtos)}" class="alert alert-info border-0 shadow-sm">
-        Nenhum produto encontrado no catálogo.
+        Nenhum produto encontrado com os filtros selecionados.
     </div>
 
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
@@ -48,6 +114,11 @@
                     </div>
                     <h5 class="card-title mt-1 mb-1" th:text="${produto.nome}">Nome do Produto</h5>
                     <p class="card-text text-muted small flex-grow-1" th:text="${produto.descricao}">Descrição</p>
+                    <div class="mb-2" th:unless="${#lists.isEmpty(produto.variacoes)}">
+                        <span th:each="v : ${produto.variacoes}"
+                              class="badge bg-light text-secondary border me-1"
+                              th:text="${v.tamanho + ' (' + v.cor + ')'}">M</span>
+                    </div>
                     <p class="fw-bold fs-5 text-dark mb-0">
                         R$ <span th:text="${#numbers.formatDecimal(produto.preco, 1, 'POINT', 2, 'COMMA')}">0,00</span>
                     </p>
