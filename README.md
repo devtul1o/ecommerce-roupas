@@ -267,15 +267,27 @@ http://localhost:8080
 
 ## Credenciais de teste
 
-### Administrador padrão
+A classe `DataInitializer` realiza a criação automática dos usuários de teste durante a inicialização da aplicação.
 
-A classe `DataInitializer` realiza a criação automática de um usuário administrador durante a inicialização da aplicação.
+### 1. Administrador padrão (`ROLE_FUNCIONARIO`)
 
 | Campo | Valor |
 |---|---|
 | E-mail | `admin@lojaroupas.com` |
 | Senha | `admin123` |
 | Painel administrativo | `http://localhost:8080/admin` |
+
+**O que faz:** possui acesso exclusivo ao painel administrativo (`/admin`) para criar, editar e excluir categorias, produtos e variações/estoque, gerenciar entregas e acompanhar a aba **Logs SQL** (com os comandos `SELECT`, `INSERT`, `UPDATE` e `DELETE` gerados pelo sistema). Ao acessar a vitrine (`/`), visualiza os produtos em modo leitura (sem opção de carrinho) e conta com o botão **Painel Admin** para retornar à administração.
+
+### 2. Cliente de teste — Auditoria SQL (`ROLE_CLIENTE`)
+
+| Campo | Valor |
+|---|---|
+| E-mail | `teste.bd@lojaroupas.com` |
+| Senha | `teste123` |
+| Tela de Logs SQL | `http://localhost:8080/logs-sql` |
+
+**O que faz:** atua como um cliente completo (buscas, filtros por categoria/tamanho/cor/marca/preço, carrinho, checkout e acompanhamento de pedidos) com auditoria SQL ativada. Cada busca, filtro ou visualização executada por este usuário é gravada na tabela `log_queries` em formato SQL padrão legível e pode ser consultada na hora pelo botão **Logs SQL** no menu superior (visível apenas para este usuário e para administradores).
 
 > **Atenção:** essas credenciais são destinadas exclusivamente ao ambiente de desenvolvimento e testes. Altere-as antes de qualquer implantação em produção.
 

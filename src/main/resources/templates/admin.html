@@ -20,6 +20,11 @@
             background-color: #e9ecef !important;
             color: #212529 !important;
         }
+        .sql-pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -308,8 +313,31 @@
                     <div class="card border-0 shadow-sm p-4">
                         <h5 class="mb-3">Variações e Estoque</h5>
                         <div th:if="${#lists.isEmpty(variacoes)}" class="text-muted">Nenhuma variação cadastrada.</div>
-                        <div class="table-responsive" th:unless="${#lists.isEmpty(variacoes)}">
-                            <table class="table table-hover align-middle mb-0">
+                        <div th:unless="${#lists.isEmpty(variacoes)}">
+                            <div class="row g-2 mb-3">
+                                <div class="col-6 col-md-4">
+                                    <input type="text" id="filtroVarProduto" class="form-control form-control-sm" placeholder="Filtrar por produto...">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <input type="text" id="filtroVarTamanho" class="form-control form-control-sm" placeholder="Tamanho...">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <input type="text" id="filtroVarCor" class="form-control form-control-sm" placeholder="Cor...">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <select id="filtroVarEstoque" class="form-select form-select-sm">
+                                        <option value="">Estoque: Todos</option>
+                                        <option value="zero">Sem estoque (0)</option>
+                                        <option value="baixo">Baixo (1 a 5)</option>
+                                        <option value="normal">Normal (&gt; 5)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-2">
+                                    <button type="button" id="btnLimparFiltroVar" class="btn btn-sm btn-outline-secondary w-100">Limpar</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" id="tabelaVariacoes">
                                 <thead class="table-light">
                                     <tr>
                                         <th>Produto</th>
@@ -320,7 +348,12 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr th:each="v : ${variacoes}">
+                                    <tr th:each="v : ${variacoes}"
+                                        class="linha-variacao"
+                                        th:data-produto="${v.produto.nome}"
+                                        th:data-tamanho="${v.tamanho}"
+                                        th:data-cor="${v.cor}"
+                                        th:data-estoque="${v.estoque}">
                                         <td class="fw-semibold" th:text="${v.produto.nome}">Produto</td>
                                         <td th:text="${v.tamanho}">M</td>
                                         <td th:text="${v.cor}">Preto</td>
@@ -350,6 +383,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -423,28 +457,28 @@
                 </div>
 
                 <div th:if="${#lists.isEmpty(logsSql)}" class="text-muted">Nenhuma query registrada ainda.</div>
-                <div class="table-responsive" th:unless="${#lists.isEmpty(logsSql)}">
+                <div th:unless="${#lists.isEmpty(logsSql)}">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Data/Hora</th>
-                                <th>Usuário</th>
-                                <th>Operação</th>
-                                <th>Rota</th>
+                                <th style="width: 130px;">Data/Hora</th>
+                                <th style="width: 140px;">Usuário</th>
+                                <th style="width: 90px;">Operação</th>
+                                <th style="width: 180px;">Rota</th>
                                 <th>SQL Padrão</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:each="log : ${logsSql}">
-                                <td class="text-nowrap small" th:text="${#temporals.format(log.dataHora, 'dd/MM/yyyy HH:mm:ss')}">30/11/2026</td>
-                                <td class="small" th:text="${log.usuarioEmail}">admin</td>
+                                <td class="small" th:text="${#temporals.format(log.dataHora, 'dd/MM/yyyy HH:mm:ss')}">30/11/2026</td>
+                                <td class="small text-break" th:text="${log.usuarioEmail}">admin</td>
                                 <td>
                                     <span th:class="${log.tipoOperacao == 'SELECT' ? 'badge bg-primary' : (log.tipoOperacao == 'INSERT' ? 'badge bg-success' : (log.tipoOperacao == 'UPDATE' ? 'badge bg-warning text-dark' : 'badge bg-danger'))}"
                                           th:text="${log.tipoOperacao}">SELECT</span>
                                 </td>
-                                <td class="text-nowrap small fw-semibold" th:text="${log.rotaHttp}">POST /admin/produtos</td>
+                                <td class="small fw-semibold text-break" th:text="${log.rotaHttp}">POST /admin/produtos</td>
                                 <td>
-                                    <pre class="mb-0 small bg-light p-2 rounded border" th:text="${log.sqlExecutado}">SELECT ...</pre>
+                                    <pre class="mb-0 small bg-light p-2 rounded border sql-pre" th:text="${log.sqlExecutado}">SELECT ...</pre>
                                 </td>
                             </tr>
                         </tbody>
@@ -601,6 +635,50 @@
         document.getElementById('editVarCor').value = btn.getAttribute('data-cor');
         document.getElementById('editVarEstoque').value = btn.getAttribute('data-estoque');
     });
+
+    // Filtro em tempo real na tabela de Variações & Estoque
+    const filtroVarProduto = document.getElementById('filtroVarProduto');
+    const filtroVarTamanho = document.getElementById('filtroVarTamanho');
+    const filtroVarCor = document.getElementById('filtroVarCor');
+    const filtroVarEstoque = document.getElementById('filtroVarEstoque');
+    const btnLimparFiltroVar = document.getElementById('btnLimparFiltroVar');
+
+    function aplicarFiltroVariacoes() {
+        if (!filtroVarProduto) return;
+        const pTerm = filtroVarProduto.value.trim().toLowerCase();
+        const tTerm = filtroVarTamanho.value.trim().toLowerCase();
+        const cTerm = filtroVarCor.value.trim().toLowerCase();
+        const eTerm = filtroVarEstoque.value;
+
+        document.querySelectorAll('.linha-variacao').forEach(row => {
+            const p = (row.getAttribute('data-produto') || '').toLowerCase();
+            const t = (row.getAttribute('data-tamanho') || '').toLowerCase();
+            const c = (row.getAttribute('data-cor') || '').toLowerCase();
+            const e = parseInt(row.getAttribute('data-estoque') || '0', 10);
+
+            const matchP = !pTerm || p.includes(pTerm);
+            const matchT = !tTerm || t.includes(tTerm);
+            const matchC = !cTerm || c.includes(cTerm);
+            let matchE = true;
+            if (eTerm === 'zero') matchE = (e === 0);
+            else if (eTerm === 'baixo') matchE = (e >= 1 && e <= 5);
+            else if (eTerm === 'normal') matchE = (e > 5);
+
+            row.style.display = (matchP && matchT && matchC && matchE) ? '' : 'none';
+        });
+    }
+
+    if (filtroVarProduto) {
+        [filtroVarProduto, filtroVarTamanho, filtroVarCor].forEach(el => el.addEventListener('input', aplicarFiltroVariacoes));
+        filtroVarEstoque.addEventListener('change', aplicarFiltroVariacoes);
+        btnLimparFiltroVar.addEventListener('click', () => {
+            filtroVarProduto.value = '';
+            filtroVarTamanho.value = '';
+            filtroVarCor.value = '';
+            filtroVarEstoque.value = '';
+            aplicarFiltroVariacoes();
+        });
+    }
 </script>
 </body>
 </html>
