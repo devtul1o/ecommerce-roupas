@@ -2,15 +2,32 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Painel Administrativo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo - Loja de Roupas</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        #adminTabs .nav-link:not(.active) {
+            background-color: #ffffff;
+            color: #212529;
+            border: 1px solid #dee2e6;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        #adminTabs .nav-link:not(.active):hover {
+            background-color: #f8f9fa;
+            border-color: #adb5bd;
+        }
+        #adminTabs .nav-link:not(.active) .badge {
+            background-color: #e9ecef !important;
+            color: #212529 !important;
+        }
+    </style>
 </head>
 <body class="bg-light">
-<nav class="navbar navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-dark bg-dark shadow-sm mb-4">
     <div class="container">
-        <span class="navbar-brand">Painel Administrativo</span>
-        <div class="d-flex align-items-center gap-3">
-            <span class="text-light">Olá, <strong th:text="${primeiroNome}">Admin</strong>!</span>
+        <span class="navbar-brand fw-semibold">Painel Administrativo</span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-light small me-2">Olá, <strong th:text="${primeiroNome}">Admin</strong>!</span>
             <a th:href="@{/}" class="btn btn-outline-light btn-sm">Ver Vitrine</a>
             <form th:action="@{/logout}" method="post" class="m-0">
                 <button type="submit" class="btn btn-outline-danger btn-sm">Sair</button>
@@ -20,267 +37,420 @@
 </nav>
 
 <div class="container pb-5">
-    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
         <span th:text="${sucesso}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
-    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
         <span th:text="${erro}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 
-    <!-- Formulários de Criação (Create) -->
-    <div class="row g-4 mb-4">
-        <!-- Cadastrar Categoria -->
-        <div class="col-md-4">
-            <div class="card shadow-sm p-3 h-100">
-                <h5>1. Nova Categoria</h5>
-                <form th:action="@{/admin/categorias}" method="post">
-                    <div class="mb-2">
-                        <input type="text" name="nome" class="form-control" placeholder="Ex: Calças" required>
-                    </div>
-                    <div class="mb-3">
-                        <input type="text" name="descricao" class="form-control" placeholder="Descrição da categoria" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Salvar Categoria</button>
-                </form>
+    <!-- Resumo rápido -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Produtos</small>
+                <h4 class="mb-0 fw-bold" th:text="${#lists.size(produtos)}">0</h4>
             </div>
         </div>
-
-        <!-- Cadastrar Produto -->
-        <div class="col-md-4">
-            <div class="card shadow-sm p-3 h-100">
-                <h5>2. Novo Produto</h5>
-                <form th:action="@{/admin/produtos}" method="post">
-                    <div class="mb-2"><input type="text" name="nome" class="form-control" placeholder="Nome do produto" required></div>
-                    <div class="mb-2"><input type="text" name="descricao" class="form-control" placeholder="Descrição" required></div>
-                    <div class="mb-2"><input type="text" name="marca" class="form-control" placeholder="Marca (ex: Levi's)" required></div>
-                    <div class="mb-2"><input type="text" name="imagem" class="form-control" placeholder="URL da imagem" required></div>
-                    <div class="mb-2"><input type="number" step="0.01" min="0" name="preco" class="form-control" placeholder="Preço (ex: 79.90)" required></div>
-                    <div class="mb-3">
-                        <select name="codCategoria" class="form-select">
-                            <option value="">Sem categoria</option>
-                            <option th:each="cat : ${categorias}" th:value="${cat.codCategoria}" th:text="${cat.nome}"></option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">Salvar Produto</button>
-                </form>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Categorias</small>
+                <h4 class="mb-0 fw-bold" th:text="${#lists.size(categorias)}">0</h4>
             </div>
         </div>
-
-        <!-- Adicionar Variação -->
-        <div class="col-md-4">
-            <div class="card shadow-sm p-3 h-100">
-                <h5>3. Adicionar Variação</h5>
-                <form th:action="@{/admin/variacoes}" method="post">
-                    <div class="mb-2">
-                        <select name="codProduto" class="form-select" required>
-                            <option th:each="p : ${produtos}" th:value="${p.codProduto}" th:text="${p.nome}"></option>
-                        </select>
-                    </div>
-                    <div class="mb-2"><input type="text" name="tamanho" class="form-control" placeholder="Tamanho (P, M, G)" required></div>
-                    <div class="mb-2"><input type="text" name="cor" class="form-control" placeholder="Cor (Preto, Azul)" required></div>
-                    <div class="mb-3"><input type="number" name="estoque" class="form-control" placeholder="Estoque" min="0" required></div>
-                    <button type="submit" class="btn btn-dark w-100">Adicionar Variação</button>
-                </form>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Variações</small>
+                <h4 class="mb-0 fw-bold" th:text="${#lists.size(variacoes)}">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <small class="text-muted">Pedidos</small>
+                <h4 class="mb-0 fw-bold" th:text="${#lists.size(compras)}">0</h4>
             </div>
         </div>
     </div>
 
-    <!-- CRUD: Categorias -->
-    <div class="card shadow-sm p-4 mb-4">
-        <h5 class="mb-3">Categorias Cadastradas</h5>
-        <div th:if="${#lists.isEmpty(categorias)}" class="text-muted">Nenhuma categoria cadastrada.</div>
-        <div class="table-responsive" th:unless="${#lists.isEmpty(categorias)}">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nome</th>
-                        <th>Descrição</th>
-                        <th class="text-end">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="cat : ${categorias}">
-                        <td th:text="${cat.codCategoria}">1</td>
-                        <td class="fw-semibold" th:text="${cat.nome}">Nome</td>
-                        <td th:text="${cat.descricao}">Descrição</td>
-                        <td class="text-end">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-primary me-1"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalEditarCategoria"
-                                    th:data-id="${cat.codCategoria}"
-                                    th:data-nome="${cat.nome}"
-                                    th:data-descricao="${cat.descricao}">
-                                Editar
-                            </button>
-                            <form th:action="@{/admin/categorias/{id}/excluir(id=${cat.codCategoria})}"
-                                  method="post"
-                                  class="d-inline"
-                                  onsubmit="return confirm('Deseja realmente excluir esta categoria?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
-                            </form>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+    <!-- Abas de Navegação do Painel -->
+    <ul class="nav nav-pills mb-4 gap-2" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-produtos-btn" data-bs-toggle="pill" data-bs-target="#tab-produtos" type="button" role="tab">
+                Produtos <span class="badge bg-light text-dark ms-1" th:text="${#lists.size(produtos)}">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-categorias-btn" data-bs-toggle="pill" data-bs-target="#tab-categorias" type="button" role="tab">
+                Categorias <span class="badge bg-light text-dark ms-1" th:text="${#lists.size(categorias)}">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-variacoes-btn" data-bs-toggle="pill" data-bs-target="#tab-variacoes" type="button" role="tab">
+                Variações &amp; Estoque <span class="badge bg-light text-dark ms-1" th:text="${#lists.size(variacoes)}">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-pedidos-btn" data-bs-toggle="pill" data-bs-target="#tab-pedidos" type="button" role="tab">
+                Pedidos &amp; Entregas <span class="badge bg-light text-dark ms-1" th:text="${#lists.size(compras)}">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-logs-btn" data-bs-toggle="pill" data-bs-target="#tab-logs" type="button" role="tab">
+                Logs SQL <span class="badge bg-light text-dark ms-1" th:text="${#lists.size(logsSql)}">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- ABA 1: PRODUTOS -->
+        <div class="tab-pane fade show active" id="tab-produtos" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Novo Produto</h5>
+                        <form th:action="@{/admin/produtos}" method="post">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">Nome</label>
+                                <input type="text" name="nome" class="form-control" placeholder="Ex: Camiseta Básica" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">Descrição</label>
+                                <input type="text" name="descricao" class="form-control" placeholder="Detalhes do produto" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">Marca</label>
+                                <input type="text" name="marca" class="form-control" placeholder="Ex: Levi's" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">URL da Imagem</label>
+                                <input type="text" name="imagem" class="form-control" placeholder="https://..." required>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted mb-1">Preço (R$)</label>
+                                    <input type="number" step="0.01" min="0" name="preco" class="form-control" placeholder="79.90" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted mb-1">Categoria</label>
+                                    <select name="codCategoria" class="form-select">
+                                        <option value="">Sem categoria</option>
+                                        <option th:each="cat : ${categorias}" th:value="${cat.codCategoria}" th:text="${cat.nome}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Salvar Produto</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Produtos Cadastrados</h5>
+                        <div th:if="${#lists.isEmpty(produtos)}" class="text-muted">Nenhum produto cadastrado.</div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(produtos)}">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th>Marca</th>
+                                        <th>Categoria</th>
+                                        <th>Preço</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p : ${produtos}">
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img th:src="${p.imagem}" alt="Produto" style="width: 44px; height: 44px; object-fit: cover;" class="rounded border">
+                                                <div>
+                                                    <div class="fw-semibold" th:text="${p.nome}">Produto</div>
+                                                    <small class="text-muted" th:text="${p.descricao}">Descrição</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td th:text="${p.marca}">Marca</td>
+                                        <td>
+                                            <span th:if="${#lists.isEmpty(p.categorias)}" class="text-muted small">Sem categoria</span>
+                                            <span th:each="c : ${p.categorias}" class="badge bg-secondary me-1" th:text="${c.nome}">Cat</span>
+                                        </td>
+                                        <td class="text-nowrap fw-semibold">R$ <span th:text="${#numbers.formatDecimal(p.preco, 1, 'POINT', 2, 'COMMA')}">0,00</span></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary me-1"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEditarProduto"
+                                                    th:data-id="${p.codProduto}"
+                                                    th:data-nome="${p.nome}"
+                                                    th:data-descricao="${p.descricao}"
+                                                    th:data-marca="${p.marca}"
+                                                    th:data-imagem="${p.imagem}"
+                                                    th:data-preco="${p.preco}"
+                                                    th:data-categoria="${#lists.isEmpty(p.categorias) ? '' : p.categorias.iterator().next().codCategoria}">
+                                                Editar
+                                            </button>
+                                            <form th:action="@{/admin/produtos/{id}/excluir(id=${p.codProduto})}"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Deseja realmente excluir este produto e suas variações?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <!-- CRUD: Produtos -->
-    <div class="card shadow-sm p-4 mb-4">
-        <h5 class="mb-3">Produtos Cadastrados</h5>
-        <div th:if="${#lists.isEmpty(produtos)}" class="text-muted">Nenhum produto cadastrado.</div>
-        <div class="table-responsive" th:unless="${#lists.isEmpty(produtos)}">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Imagem</th>
-                        <th>Nome</th>
-                        <th>Marca</th>
-                        <th>Categoria</th>
-                        <th>Preço</th>
-                        <th class="text-end">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="p : ${produtos}">
-                        <td th:text="${p.codProduto}">1</td>
-                        <td>
-                            <img th:src="${p.imagem}" alt="Produto" style="width: 48px; height: 48px; object-fit: cover;" class="rounded">
-                        </td>
-                        <td>
-                            <div class="fw-semibold" th:text="${p.nome}">Produto</div>
-                            <small class="text-muted" th:text="${p.descricao}">Descrição</small>
-                        </td>
-                        <td th:text="${p.marca}">Marca</td>
-                        <td>
-                            <span th:if="${#lists.isEmpty(p.categorias)}" class="text-muted">Sem categoria</span>
-                            <span th:each="c : ${p.categorias}" class="badge bg-secondary me-1" th:text="${c.nome}">Cat</span>
-                        </td>
-                        <td>R$ <span th:text="${#numbers.formatDecimal(p.preco, 1, 'POINT', 2, 'COMMA')}">0,00</span></td>
-                        <td class="text-end text-nowrap">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-primary me-1"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalEditarProduto"
-                                    th:data-id="${p.codProduto}"
-                                    th:data-nome="${p.nome}"
-                                    th:data-descricao="${p.descricao}"
-                                    th:data-marca="${p.marca}"
-                                    th:data-imagem="${p.imagem}"
-                                    th:data-preco="${p.preco}"
-                                    th:data-categoria="${#lists.isEmpty(p.categorias) ? '' : p.categorias.iterator().next().codCategoria}">
-                                Editar
-                            </button>
-                            <form th:action="@{/admin/produtos/{id}/excluir(id=${p.codProduto})}"
-                                  method="post"
-                                  class="d-inline"
-                                  onsubmit="return confirm('Deseja realmente excluir este produto e suas variações?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
-                            </form>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <!-- ABA 2: CATEGORIAS -->
+        <div class="tab-pane fade" id="tab-categorias" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Nova Categoria</h5>
+                        <form th:action="@{/admin/categorias}" method="post">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">Nome</label>
+                                <input type="text" name="nome" class="form-control" placeholder="Ex: Calças" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted mb-1">Descrição</label>
+                                <input type="text" name="descricao" class="form-control" placeholder="Descrição da categoria" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Salvar Categoria</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Categorias Cadastradas</h5>
+                        <div th:if="${#lists.isEmpty(categorias)}" class="text-muted">Nenhuma categoria cadastrada.</div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(categorias)}">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>Descrição</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cat : ${categorias}">
+                                        <td th:text="${cat.codCategoria}">1</td>
+                                        <td class="fw-semibold" th:text="${cat.nome}">Nome</td>
+                                        <td th:text="${cat.descricao}">Descrição</td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary me-1"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEditarCategoria"
+                                                    th:data-id="${cat.codCategoria}"
+                                                    th:data-nome="${cat.nome}"
+                                                    th:data-descricao="${cat.descricao}">
+                                                Editar
+                                            </button>
+                                            <form th:action="@{/admin/categorias/{id}/excluir(id=${cat.codCategoria})}"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Deseja realmente excluir esta categoria?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <!-- CRUD: Variações -->
-    <div class="card shadow-sm p-4 mb-4">
-        <h5 class="mb-3">Variações e Estoque</h5>
-        <div th:if="${#lists.isEmpty(variacoes)}" class="text-muted">Nenhuma variação cadastrada.</div>
-        <div class="table-responsive" th:unless="${#lists.isEmpty(variacoes)}">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Produto</th>
-                        <th>Tamanho</th>
-                        <th>Cor</th>
-                        <th>Estoque</th>
-                        <th class="text-end">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="v : ${variacoes}">
-                        <td th:text="${v.codVariacao}">1</td>
-                        <td class="fw-semibold" th:text="${v.produto.nome}">Produto</td>
-                        <td th:text="${v.tamanho}">M</td>
-                        <td th:text="${v.cor}">Preto</td>
-                        <td th:text="${v.estoque}">10</td>
-                        <td class="text-end text-nowrap">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-primary me-1"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalEditarVariacao"
-                                    th:data-id="${v.codVariacao}"
-                                    th:data-produto="${v.produto.nome}"
-                                    th:data-tamanho="${v.tamanho}"
-                                    th:data-cor="${v.cor}"
-                                    th:data-estoque="${v.estoque}">
-                                Editar
-                            </button>
-                            <form th:action="@{/admin/variacoes/{id}/excluir(id=${v.codVariacao})}"
-                                  method="post"
-                                  class="d-inline"
-                                  onsubmit="return confirm('Deseja realmente excluir esta variação?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
-                            </form>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Gerenciar Pedidos e Entregas -->
-    <div class="card shadow-sm p-4">
-        <h5 class="mb-3">4. Pedidos e Entregas</h5>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Pedido</th>
-                        <th>Cliente</th>
-                        <th>Total</th>
-                        <th>Status Compra</th>
-                        <th>Entrega</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="compra : ${compras}">
-                        <td>#<span th:text="${compra.codCompra}">1</span></td>
-                        <td th:text="${compra.cliente.nomeCompleto}">Cliente</td>
-                        <td>R$ <span th:text="${#numbers.formatDecimal(compra.valorTotal, 1, 'POINT', 2, 'COMMA')}">0,00</span></td>
-                        <td><span class="badge bg-info text-dark" th:text="${compra.status}">STATUS</span></td>
-                        <td>
-                            <!-- Se ainda não tem entrega -->
-                            <form th:if="${compra.entrega == null}" th:action="@{/admin/entregas}" method="post" class="d-flex gap-1">
-                                <input type="hidden" name="codCompra" th:value="${compra.codCompra}">
-                                <input type="text" name="codigoRastreio" class="form-control form-control-sm" placeholder="Rastreio" required>
-                                <input type="text" name="transportadora" class="form-control form-control-sm" placeholder="Transportadora" required>
-                                <input type="date" name="dataPrevista" class="form-control form-control-sm" required>
-                                <button type="submit" class="btn btn-sm btn-primary">Postar</button>
-                            </form>
-
-                            <!-- Se já tem entrega -->
-                            <form th:if="${compra.entrega != null}" th:action="@{/admin/entregas/status}" method="post" class="d-flex gap-1 align-items-center">
-                                <input type="hidden" name="codigoRastreio" th:value="${compra.entrega.codigoRastreio}">
-                                <span class="small me-1" th:text="${compra.entrega.codigoRastreio}"></span>
-                                <select name="status" class="form-select form-select-sm" style="width: auto;">
-                                    <option th:each="st : ${statusEntregas}" th:value="${st}" th:text="${st}"
-                                            th:selected="${st == compra.entrega.status}"></option>
+        <!-- ABA 3: VARIAÇÕES & ESTOQUE -->
+        <div class="tab-pane fade" id="tab-variacoes" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Nova Variação</h5>
+                        <form th:action="@{/admin/variacoes}" method="post">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1">Produto</label>
+                                <select name="codProduto" class="form-select" required>
+                                    <option th:each="p : ${produtos}" th:value="${p.codProduto}" th:text="${p.nome}"></option>
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-outline-success">Atualizar</button>
-                            </form>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted mb-1">Tamanho</label>
+                                    <input type="text" name="tamanho" class="form-control" placeholder="P, M, G" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted mb-1">Cor</label>
+                                    <input type="text" name="cor" class="form-control" placeholder="Preto, Azul" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted mb-1">Estoque Inicial</label>
+                                <input type="number" name="estoque" class="form-control" placeholder="0" min="0" required>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100">Adicionar Variação</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm p-4">
+                        <h5 class="mb-3">Variações e Estoque</h5>
+                        <div th:if="${#lists.isEmpty(variacoes)}" class="text-muted">Nenhuma variação cadastrada.</div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(variacoes)}">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th>Tamanho</th>
+                                        <th>Cor</th>
+                                        <th>Estoque</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="v : ${variacoes}">
+                                        <td class="fw-semibold" th:text="${v.produto.nome}">Produto</td>
+                                        <td th:text="${v.tamanho}">M</td>
+                                        <td th:text="${v.cor}">Preto</td>
+                                        <td>
+                                            <span th:class="${v.estoque == 0 ? 'badge bg-danger' : (v.estoque <= 5 ? 'badge bg-warning text-dark' : 'badge bg-success')}"
+                                                  th:text="${v.estoque + ' un.'}">10 un.</span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary me-1"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEditarVariacao"
+                                                    th:data-id="${v.codVariacao}"
+                                                    th:data-produto="${v.produto.nome}"
+                                                    th:data-tamanho="${v.tamanho}"
+                                                    th:data-cor="${v.cor}"
+                                                    th:data-estoque="${v.estoque}">
+                                                Editar
+                                            </button>
+                                            <form th:action="@{/admin/variacoes/{id}/excluir(id=${v.codVariacao})}"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Deseja realmente excluir esta variação?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 4: PEDIDOS & ENTREGAS -->
+        <div class="tab-pane fade" id="tab-pedidos" role="tabpanel">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="mb-3">Pedidos e Entregas</h5>
+                <div th:if="${#lists.isEmpty(compras)}" class="text-muted">Nenhum pedido registrado ainda.</div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(compras)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Pedido</th>
+                                <th>Cliente</th>
+                                <th>Total</th>
+                                <th>Status Compra</th>
+                                <th>Entrega</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="compra : ${compras}">
+                                <td class="fw-semibold">#<span th:text="${compra.codCompra}">1</span></td>
+                                <td th:text="${compra.cliente.nomeCompleto}">Cliente</td>
+                                <td class="text-nowrap">R$ <span th:text="${#numbers.formatDecimal(compra.valorTotal, 1, 'POINT', 2, 'COMMA')}">0,00</span></td>
+                                <td>
+                                    <span th:class="${compra.status.name() == 'APROVADA' ? 'badge bg-success' : (compra.status.name() == 'NEGADA' ? 'badge bg-danger' : 'badge bg-warning text-dark')}"
+                                          th:text="${compra.status}">STATUS</span>
+                                </td>
+                                <td>
+                                    <form th:if="${compra.entrega == null}" th:action="@{/admin/entregas}" method="post" class="d-flex flex-wrap gap-1">
+                                        <input type="hidden" name="codCompra" th:value="${compra.codCompra}">
+                                        <input type="text" name="codigoRastreio" class="form-control form-control-sm" style="max-width: 120px;" placeholder="Rastreio" required>
+                                        <input type="text" name="transportadora" class="form-control form-control-sm" style="max-width: 130px;" placeholder="Transportadora" required>
+                                        <input type="date" name="dataPrevista" class="form-control form-control-sm" style="max-width: 145px;" required>
+                                        <button type="submit" class="btn btn-sm btn-primary">Postar</button>
+                                    </form>
+
+                                    <form th:if="${compra.entrega != null}" th:action="@{/admin/entregas/status}" method="post" class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="codigoRastreio" th:value="${compra.entrega.codigoRastreio}">
+                                        <span class="small text-muted me-1" th:text="${compra.entrega.codigoRastreio}"></span>
+                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                            <option th:each="st : ${statusEntregas}" th:value="${st}" th:text="${st}"
+                                                    th:selected="${st == compra.entrega.status}"></option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Atualizar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 5: LOGS SQL -->
+        <div class="tab-pane fade" id="tab-logs" role="tabpanel">
+            <div class="card border-0 shadow-sm p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <div>
+                        <h5 class="mb-0">Logs SQL (Auditoria)</h5>
+                        <small class="text-muted">Consultas da vitrine e comandos CRUD executados pelo Admin e pelo usuário de teste</small>
+                    </div>
+                    <form th:action="@{/logs-sql/limpar}" method="post" class="m-0"
+                          onsubmit="return confirm('Deseja limpar todos os logs SQL?');">
+                        <input type="hidden" name="redirect" value="/admin">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Limpar Logs</button>
+                    </form>
+                </div>
+
+                <div th:if="${#lists.isEmpty(logsSql)}" class="text-muted">Nenhuma query registrada ainda.</div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(logsSql)}">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Usuário</th>
+                                <th>Operação</th>
+                                <th>Rota</th>
+                                <th>SQL Padrão</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="log : ${logsSql}">
+                                <td class="text-nowrap small" th:text="${#temporals.format(log.dataHora, 'dd/MM/yyyy HH:mm:ss')}">30/11/2026</td>
+                                <td class="small" th:text="${log.usuarioEmail}">admin</td>
+                                <td>
+                                    <span th:class="${log.tipoOperacao == 'SELECT' ? 'badge bg-primary' : (log.tipoOperacao == 'INSERT' ? 'badge bg-success' : (log.tipoOperacao == 'UPDATE' ? 'badge bg-warning text-dark' : 'badge bg-danger'))}"
+                                          th:text="${log.tipoOperacao}">SELECT</span>
+                                </td>
+                                <td class="text-nowrap small fw-semibold" th:text="${log.rotaHttp}">POST /admin/produtos</td>
+                                <td>
+                                    <pre class="mb-0 small bg-light p-2 rounded border" th:text="${log.sqlExecutado}">SELECT ...</pre>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -391,6 +561,20 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    // Preserva a aba ativa após recarregar a página (POST + redirect)
+    const savedTab = sessionStorage.getItem('adminActiveTab');
+    if (savedTab) {
+        const triggerEl = document.getElementById(savedTab);
+        if (triggerEl) {
+            new bootstrap.Tab(triggerEl).show();
+        }
+    }
+    document.querySelectorAll('#adminTabs button[data-bs-toggle="pill"]').forEach(btn => {
+        btn.addEventListener('shown.bs.tab', e => {
+            sessionStorage.setItem('adminActiveTab', e.target.id);
+        });
+    });
+
     document.getElementById('modalEditarCategoria').addEventListener('show.bs.modal', function (event) {
         const btn = event.relatedTarget;
         document.getElementById('formEditarCategoria').action = '/admin/categorias/' + btn.getAttribute('data-id') + '/editar';

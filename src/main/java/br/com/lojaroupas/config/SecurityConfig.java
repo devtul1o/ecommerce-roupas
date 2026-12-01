@@ -20,6 +20,7 @@ public class SecurityConfig {
                 .requestMatchers("/", "/catalogo/**", "/produto/**", "/cadastro/**", "/login", "/css/**", "/js/**", "/images/**", "/webhook/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("FUNCIONARIO")
                 .requestMatchers("/carrinho/**", "/checkout/**", "/meus-pedidos/**").hasRole("CLIENTE")
+                .requestMatchers("/logs-sql/**").authenticated()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

@@ -20,13 +20,16 @@ public class CatalogoService {
     private final ProdutoRepository produtoRepository;
     private final CategoriaRepository categoriaRepository;
     private final VariacaoProdutoRepository variacaoRepository;
+    private final SqlAuditService sqlAuditService;
 
     public CatalogoService(ProdutoRepository produtoRepository,
                            CategoriaRepository categoriaRepository,
-                           VariacaoProdutoRepository variacaoRepository) {
+                           VariacaoProdutoRepository variacaoRepository,
+                           SqlAuditService sqlAuditService) {
         this.produtoRepository = produtoRepository;
         this.categoriaRepository = categoriaRepository;
         this.variacaoRepository = variacaoRepository;
+        this.sqlAuditService = sqlAuditService;
     }
 
     public List<Produto> listarTodosProdutos() {
@@ -52,19 +55,39 @@ public class CatalogoService {
 
     @Transactional
     public Categoria salvarCategoria(Categoria categoria) {
-        return categoriaRepository.save(categoria);
+        Categoria salva = categoriaRepository.save(categoria);
+        sqlAuditService.registrar("INSERT",
+                "INSERT INTO categoria (nome, descricao)\nVALUES ("
+                        + SqlAuditService.valorSql(salva.getNome()) + ", "
+                        + SqlAuditService.valorSql(salva.getDescricao()) + ");");
+        return salva;
     }
 
     @Transactional
     public Produto salvarProduto(Produto produto) {
-        return produtoRepository.save(produto);
+        Produto salvo = produtoRepository.save(produto);
+        sqlAuditService.registrar("INSERT",
+                "INSERT INTO produto (nome, descricao, marca, imagem, preco)\nVALUES ("
+                        + SqlAuditService.valorSql(salvo.getNome()) + ", "
+                        + SqlAuditService.valorSql(salvo.getDescricao()) + ", "
+                        + SqlAuditService.valorSql(salvo.getMarca()) + ", "
+                        + SqlAuditService.valorSql(salvo.getImagem()) + ", "
+                        + salvo.getPreco() + ");");
+        return salvo;
     }
 
     @Transactional
     public VariacaoProduto adicionarVariacao(Long codProduto, VariacaoProduto variacao) {
         Produto produto = buscarProdutoPorId(codProduto);
         variacao.setProduto(produto);
-        return variacaoRepository.save(variacao);
+        VariacaoProduto salva = variacaoRepository.save(variacao);
+        sqlAuditService.registrar("INSERT",
+                "INSERT INTO variacao_produto (cod_produto, tamanho, cor, estoque)\nVALUES ("
+                        + codProduto + ", "
+                        + SqlAuditService.valorSql(salva.getTamanho()) + ", "
+                        + SqlAuditService.valorSql(salva.getCor()) + ", "
+                        + salva.getEstoque() + ");");
+        return salva;
     }
 
     public Categoria buscarCategoriaPorId(Long codCategoria) {
@@ -77,7 +100,12 @@ public class CatalogoService {
         Categoria categoria = buscarCategoriaPorId(codCategoria);
         categoria.setNome(nome);
         categoria.setDescricao(descricao);
-        return categoriaRepository.save(categoria);
+        Categoria salva = categoriaRepository.save(categoria);
+        sqlAuditService.registrar("UPDATE",
+                "UPDATE categoria\nSET nome = " + SqlAuditService.valorSql(salva.getNome())
+                        + ", descricao = " + SqlAuditService.valorSql(salva.getDescricao())
+                        + "\nWHERE cod_categoria = " + codCategoria + ";");
+        return salva;
     }
 
     @Transactional
@@ -87,6 +115,8 @@ public class CatalogoService {
             throw new RegraNegocioException("Não é possível excluir uma categoria que possui produtos vinculados.");
         }
         categoriaRepository.delete(categoria);
+        sqlAuditService.registrar("DELETE",
+                "DELETE FROM categoria\nWHERE cod_categoria = " + codCategoria + ";");
     }
 
     @Transactional
@@ -102,7 +132,14 @@ public class CatalogoService {
         if (codCategoria != null) {
             produto.getCategorias().add(buscarCategoriaPorId(codCategoria));
         }
-        return produtoRepository.save(produto);
+        Produto salvo = produtoRepository.save(produto);
+        sqlAuditService.registrar("UPDATE",
+                "UPDATE produto\nSET nome = " + SqlAuditService.valorSql(salvo.getNome())
+                        + ", descricao = " + SqlAuditService.valorSql(salvo.getDescricao())
+                        + ", marca = " + SqlAuditService.valorSql(salvo.getMarca())
+                        + ", preco = " + salvo.getPreco()
+                        + "\nWHERE cod_produto = " + codProduto + ";");
+        return salvo;
     }
 
     @Transactional
@@ -110,6 +147,8 @@ public class CatalogoService {
         Produto produto = buscarProdutoPorId(codProduto);
         variacaoRepository.deleteAll(produto.getVariacoes());
         produtoRepository.delete(produto);
+        sqlAuditService.registrar("DELETE",
+                "DELETE FROM produto\nWHERE cod_produto = " + codProduto + ";");
     }
 
     public List<VariacaoProduto> listarTodasVariacoes() {
@@ -123,7 +162,13 @@ public class CatalogoService {
         variacao.setTamanho(tamanho);
         variacao.setCor(cor);
         variacao.setEstoque(estoque);
-        return variacaoRepository.save(variacao);
+        VariacaoProduto salva = variacaoRepository.save(variacao);
+        sqlAuditService.registrar("UPDATE",
+                "UPDATE variacao_produto\nSET tamanho = " + SqlAuditService.valorSql(salva.getTamanho())
+                        + ", cor = " + SqlAuditService.valorSql(salva.getCor())
+                        + ", estoque = " + salva.getEstoque()
+                        + "\nWHERE variacao_produto = " + codVariacao + ";");
+        return salva;
     }
 
     @Transactional
@@ -131,5 +176,7 @@ public class CatalogoService {
         VariacaoProduto variacao = variacaoRepository.findById(codVariacao)
                 .orElseThrow(() -> new RegraNegocioException("Variação não encontrada."));
         variacaoRepository.delete(variacao);
+        sqlAuditService.registrar("DELETE",
+                "DELETE FROM variacao_produto\nWHERE variacao_produto = " + codVariacao + ";");
     }
 }

@@ -2,6 +2,7 @@ package br.com.lojaroupas.controller;
 
 import java.security.Principal;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -12,9 +13,12 @@ import br.com.lojaroupas.repository.PessoaRepository;
 public class GlobalControllerAdvice {
 
     private final PessoaRepository pessoaRepository;
+    private final String targetEmail;
 
-    public GlobalControllerAdvice(PessoaRepository pessoaRepository) {
+    public GlobalControllerAdvice(PessoaRepository pessoaRepository,
+                                  @Value("${app.sql-log.email:teste.bd@lojaroupas.com}") String targetEmail) {
         this.pessoaRepository = pessoaRepository;
+        this.targetEmail = targetEmail;
     }
 
     @ModelAttribute("primeiroNome")
@@ -38,5 +42,10 @@ public class GlobalControllerAdvice {
         }
         return authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_FUNCIONARIO".equals(a.getAuthority()));
+    }
+
+    @ModelAttribute("isUsuarioTesteBd")
+    public boolean adicionarIsUsuarioTesteBd(Principal principal) {
+        return principal != null && targetEmail.equalsIgnoreCase(principal.getName());
     }
 }

@@ -20,6 +20,7 @@ import br.com.lojaroupas.model.VariacaoProduto;
 import br.com.lojaroupas.model.enums.StatusEntrega;
 import br.com.lojaroupas.repository.CategoriaRepository;
 import br.com.lojaroupas.repository.CompraRepository;
+import br.com.lojaroupas.repository.LogQueryRepository;
 import br.com.lojaroupas.service.CatalogoService;
 import br.com.lojaroupas.service.EntregaService;
 
@@ -31,15 +32,18 @@ public class AdminController {
     private final EntregaService entregaService;
     private final CategoriaRepository categoriaRepository;
     private final CompraRepository compraRepository;
+    private final LogQueryRepository logQueryRepository;
 
     public AdminController(CatalogoService catalogoService,
                            EntregaService entregaService,
                            CategoriaRepository categoriaRepository,
-                           CompraRepository compraRepository) {
+                           CompraRepository compraRepository,
+                           LogQueryRepository logQueryRepository) {
         this.catalogoService = catalogoService;
         this.entregaService = entregaService;
         this.categoriaRepository = categoriaRepository;
         this.compraRepository = compraRepository;
+        this.logQueryRepository = logQueryRepository;
     }
 
     @GetMapping
@@ -49,6 +53,7 @@ public class AdminController {
         model.addAttribute("variacoes", catalogoService.listarTodasVariacoes());
         model.addAttribute("compras", compraRepository.findAll());
         model.addAttribute("statusEntregas", StatusEntrega.values());
+        model.addAttribute("logsSql", logQueryRepository.findTop100ByOrderByIdDesc());
         return "admin";
     }
 
