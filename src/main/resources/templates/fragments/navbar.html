@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}">Loja de Roupas</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarLoja">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navbarLoja">
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
+                <th:block th:if="${primeiroNome != null}">
+                    <span class="text-light small me-2">
+                        Olá, <strong th:text="${primeiroNome}">Usuário</strong>!
+                    </span>
+                    <a th:if="${isFuncionario}" class="btn btn-warning btn-sm fw-semibold" th:href="@{/admin}">
+                        Painel Admin
+                    </a>
+                    <a th:if="${isUsuarioTesteBd}" class="btn btn-info btn-sm fw-semibold" th:href="@{/logs-sql}">
+                        Logs SQL
+                    </a>
+                    <th:block th:unless="${isFuncionario}">
+                        <a class="btn btn-outline-light btn-sm" th:href="@{/}">Vitrine</a>
+                        <a class="btn btn-outline-light btn-sm" th:href="@{/carrinho}">Carrinho</a>
+                        <a class="btn btn-outline-light btn-sm" th:href="@{/meus-pedidos}">Meus Pedidos</a>
+                    </th:block>
+                    <form th:action="@{/logout}" method="post" class="m-0">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Sair</button>
+                    </form>
+                </th:block>
+
+                <th:block th:if="${primeiroNome == null}">
+                    <a class="btn btn-outline-light btn-sm" th:href="@{/}">Vitrine</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/login}">Entrar</a>
+                    <a class="btn btn-success btn-sm" th:href="@{/cadastro}">Cadastrar</a>
+                </th:block>
+            </div>
+        </div>
+    </div>
+</nav>
+</body>
+</html>
