@@ -2,6 +2,7 @@ package br.com.lojaroupas.controller;
 
 import java.security.Principal;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -28,5 +29,14 @@ public class GlobalControllerAdvice {
                     return (espaco > 0) ? nome.substring(0, espaco) : nome;
                 })
                 .orElse(null);
+    }
+
+    @ModelAttribute("isFuncionario")
+    public boolean adicionarIsFuncionario(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_FUNCIONARIO".equals(a.getAuthority()));
     }
 }

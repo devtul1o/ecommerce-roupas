@@ -18,8 +18,11 @@
                     </svg>
                     <span>Olá, <strong th:text="${primeiroNome}">Usuário</strong>!</span>
                 </span>
-                <a class="btn btn-outline-light btn-sm" th:href="@{/carrinho}">Carrinho</a>
-                <a class="btn btn-outline-light btn-sm" th:href="@{/meus-pedidos}">Meus Pedidos</a>
+                <a th:if="${isFuncionario}" class="btn btn-warning btn-sm fw-semibold" th:href="@{/admin}">Painel Admin</a>
+                <th:block th:unless="${isFuncionario}">
+                    <a class="btn btn-outline-light btn-sm" th:href="@{/carrinho}">Carrinho</a>
+                    <a class="btn btn-outline-light btn-sm" th:href="@{/meus-pedidos}">Meus Pedidos</a>
+                </th:block>
                 <form th:action="@{/logout}" method="post" class="m-0">
                     <button type="submit" class="btn btn-outline-danger btn-sm">Sair</button>
                 </form>

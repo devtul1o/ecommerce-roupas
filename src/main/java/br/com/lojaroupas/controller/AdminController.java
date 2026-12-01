@@ -3,9 +3,11 @@ package br.com.lojaroupas.controller;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,6 +46,7 @@ public class AdminController {
     public String painel(Model model) {
         model.addAttribute("categorias", catalogoService.listarCategorias());
         model.addAttribute("produtos", catalogoService.listarTodosProdutos());
+        model.addAttribute("variacoes", catalogoService.listarTodasVariacoes());
         model.addAttribute("compras", compraRepository.findAll());
         model.addAttribute("statusEntregas", StatusEntrega.values());
         return "admin";
@@ -51,24 +54,57 @@ public class AdminController {
 
     @PostMapping("/categorias")
     public String salvarCategoria(@RequestParam String nome,
-                              @RequestParam String descricao,
-                              RedirectAttributes redirectAttributes) {
-        Categoria categoria = new Categoria();
-        categoria.setNome(nome);
-        categoria.setDescricao(descricao);
-        catalogoService.salvarCategoria(categoria);
-        redirectAttributes.addFlashAttribute("sucesso", "Categoria cadastrada!");
+                                  @RequestParam String descricao,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            Categoria categoria = new Categoria();
+            categoria.setNome(nome);
+            categoria.setDescricao(descricao);
+            catalogoService.salvarCategoria(categoria);
+            redirectAttributes.addFlashAttribute("sucesso", "Categoria cadastrada!");
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Já existe uma categoria com esse nome.");
+        }
         return "redirect:/admin";
-}
+    }
+
+    @PostMapping("/categorias/{id}/editar")
+    public String editarCategoria(@PathVariable Long id,
+                                  @RequestParam String nome,
+                                  @RequestParam String descricao,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.atualizarCategoria(id, nome, descricao);
+            redirectAttributes.addFlashAttribute("sucesso", "Categoria atualizada com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Já existe outra categoria com esse nome.");
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/categorias/{id}/excluir")
+    public String excluirCategoria(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.excluirCategoria(id);
+            redirectAttributes.addFlashAttribute("sucesso", "Categoria excluída com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Não é possível excluir uma categoria vinculada a produtos.");
+        }
+        return "redirect:/admin";
+    }
 
     @PostMapping("/produtos")
-        public String salvarProduto(@RequestParam String nome,
-                            @RequestParam String descricao,
-                            @RequestParam String marca,
-                            @RequestParam String imagem,
-                            @RequestParam BigDecimal preco,
-                            @RequestParam(required = false) Long codCategoria,
-                            RedirectAttributes redirectAttributes) {
+    public String salvarProduto(@RequestParam String nome,
+                                @RequestParam String descricao,
+                                @RequestParam String marca,
+                                @RequestParam String imagem,
+                                @RequestParam BigDecimal preco,
+                                @RequestParam(required = false) Long codCategoria,
+                                RedirectAttributes redirectAttributes) {
         Produto produto = new Produto();
         produto.setNome(nome);
         produto.setDescricao(descricao);
@@ -83,6 +119,37 @@ public class AdminController {
 
         catalogoService.salvarProduto(produto);
         redirectAttributes.addFlashAttribute("sucesso", "Produto cadastrado!");
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/produtos/{id}/editar")
+    public String editarProduto(@PathVariable Long id,
+                                @RequestParam String nome,
+                                @RequestParam String descricao,
+                                @RequestParam String marca,
+                                @RequestParam String imagem,
+                                @RequestParam BigDecimal preco,
+                                @RequestParam(required = false) Long codCategoria,
+                                RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.atualizarProduto(id, nome, descricao, marca, imagem, preco, codCategoria);
+            redirectAttributes.addFlashAttribute("sucesso", "Produto atualizado com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/produtos/{id}/excluir")
+    public String excluirProduto(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.excluirProduto(id);
+            redirectAttributes.addFlashAttribute("sucesso", "Produto excluído com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Não é possível excluir um produto que já possui pedidos ou itens no carrinho.");
+        }
         return "redirect:/admin";
     }
 
@@ -101,6 +168,34 @@ public class AdminController {
             redirectAttributes.addFlashAttribute("sucesso", "Variação adicionada ao produto!");
         } catch (RegraNegocioException e) {
             redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/variacoes/{id}/editar")
+    public String editarVariacao(@PathVariable Long id,
+                                 @RequestParam String tamanho,
+                                 @RequestParam String cor,
+                                 @RequestParam Integer estoque,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.atualizarVariacao(id, tamanho, cor, estoque);
+            redirectAttributes.addFlashAttribute("sucesso", "Variação atualizada com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/variacoes/{id}/excluir")
+    public String excluirVariacao(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            catalogoService.excluirVariacao(id);
+            redirectAttributes.addFlashAttribute("sucesso", "Variação excluída com sucesso!");
+        } catch (RegraNegocioException e) {
+            redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Não é possível excluir uma variação que já está em pedidos ou carrinhos.");
         }
         return "redirect:/admin";
     }
